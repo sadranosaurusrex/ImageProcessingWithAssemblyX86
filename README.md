@@ -2,18 +2,12 @@
 
 High-performance grayscale image processing and 3×3 convolution in x86-64 AVX2 Assembly (NASM) with C benchmark harnesses and a geometric MNIST digit-recognition pipeline.
 
-پردازش تصویر سطح پایین و کانوولوشن ۳×۳ با اسمبلی x86-64 و دستورات AVX2 (NASM)، همراه با کدهای بنچمارک C و تشخیص ارقام MNIST.
-
 ![C](https://img.shields.io/badge/Language-C-00599C?logo=c&logoColor=white)
 ![Assembly](https://img.shields.io/badge/Assembly-x86--64%20AVX2-654FF0?logo=assemblyscript&logoColor=white)
 ![NASM](https://img.shields.io/badge/Assembler-NASM-4A5568)
 ![SIMD](https://img.shields.io/badge/SIMD-256--bit%20AVX2-0078D4)
 
-[English](#english) · [فارسی](#persian)
-
 ---
-
-<a id="english"></a>
 
 ## Overview
 
@@ -105,123 +99,6 @@ gcc -D_POSIX_C_SOURCE=199309L highLevelTest.c -o my_program -lm && ./my_program
 ## License
 
 No license file is included in this repository. All rights remain with the author unless otherwise specified.
-
----
-
-<a id="persian"></a>
-<div dir="rtl">
-
-## معرفی پروژه
-
-مخزن **`ImageProcessingWithAssemblyX86`** پیاده‌سازی و مقایسه فیلترهای پردازش تصویر خاکستری (Grayscale) با استفاده از زبان **اسمبلی x86-64** و دستورات برداری **AVX2 SIMD** در **NASM** است. در کنار کدهای اسمبلی، نسخه‌های مرجع به زبان **C** برای اندازه‌گیری زمان اجرا (برحسب میلی‌ثانیه و مگاپیکسل بر ثانیه با `clock_gettime`) قرار داده شده‌اند.
-
-همچنین فایل `CVR.c` با ترکیب تابع اسمبلی (`apply_filter_simd`)، پیاده‌سازی پایه به زبان C و یک تشخیص‌دهنده هندسی ارقام، روی دیتاست `mnist_png/` آزمایش شده است.
-
-> **پیش‌نیاز سخت‌افزاری:** لینوکس یا WSL2 روی پردازنده x86-64 دارای پشتیبانی از **AVX2** (خروجی `elf64`).
-
-## ویژگی‌ها و قابلیت‌ها
-
-- **کپی سریع با AVX (`fast_copy.asm`):** کپی ۲۵۶ بیتی (۳۲ بایتی) با دستورات `vmovdqu` و پاک‌سازی وضعیت با `vzeroupper`.
-- **فیلتر لبه افقی AVX2 (`kernel.asm`):** پردازش هم‌زمان **۳۲ پیکسل در هر تکرار** با تفریق اشباع‌شونده بدون علامت (`vpsubusb`)، عملگر `vpor` برای محاسبه قدر مطلق `|right - left|`، و شیفت بیتی (`vpsllw`) برای ضربدر ۴ کردن شدت لبه‌ها، همراه با حلقه اسکالر برای پیکسل‌های مرزی.
-- **کانوولوشن ۳×۳ با AVX2 (`kernelConvolution.asm`):** پردازش هم‌زمان **۱۶ پیکسل در هر تکرار** با تبدیل ۸ بیت به ۱۶ بیت (`vpmovzxbw`)، پخش ضرایب هسته (`vpbroadcastw`)، ضرب (`vpmullw`) و جمع (`vpaddw`). ضرایب فعلی هسته `[1, 2, 1; 2, 4, 2; 1, 2, 1]` و `threshold_val = 255` است.
-- **کدهای بنچمارک C:**
-  - `highLevelTest.c` — پیاده‌سازی اسکالر فیلتر لبه افقی (`|right - left| * 4` با اشباع در `255`).
-  - `highLevelTestConvolution.c` — پیاده‌سازی اسکالر کانوولوشن ۳×۳ با هسته `[-2, -1, 0; -1, 1, 1; 0, 1, 2]`.
-- **خط لوله تشخیص ارقام (`CVR.c`):** شامل فیلتر لاپلاسین ۴ همسایه در C (`|sum| > 31 ? 255 : 0`) و تابع `recognize_digit_advanced()` برای استخراج محدوده (Bounding Box)، فیلتر نسبت ابعاد (`< 0.40`) برای رقم `1`، شبکه تراکم نرمال‌شده ۳×۳ و تطبیق الگو.
-
-## ساختار پروژه
-
-<div dir="ltr">
-
-```text
-ImageProcessingWithAssemblyX86/
-├── CVR.c                        # Main C driver: SIMD hook, C Laplacian baseline, digit recognizer
-├── fast_copy.asm                # Minimal 256-bit AVX copy example (32 bytes via YMM0)
-├── kernel.asm                   # AVX2 horizontal edge-detection filter (32 px/iter + scalar tail)
-├── kernelConvolution.asm        # AVX2 3×3 convolution kernel (16 px/iter)
-├── highLevelTest.c              # C benchmark for horizontal edge filter
-├── highLevelTestConvolution.c   # C benchmark for 3×3 convolution filter
-├── download.jpeg                # Sample input image
-├── mnist_detected_mosaic.jpg    # Generated MNIST detection mosaic
-├── mnist_png/                   # Bundled MNIST PNG digit dataset (10,000+ images)
-├── .gitignore
-└── README.md
-```
-
-</div>
-
-## کامپایل و اجرا
-
-### پیش‌نیازها
-
-- اسمبلر `nasm` (فرمت `elf64`)
-- کامپایلر `gcc` (به همراه `-lm`)
-- پردازنده x86-64 دارای **AVX2**
-- فایل‌های هدر `stb_image.h` و `stb_image_write.h` در مسیر include
-
-### ۱. اجرای `CVR.c` به همراه `kernelConvolution.asm`
-
-<div dir="ltr">
-
-```bash
-nasm -f elf64 kernelConvolution.asm -o kernel.o \
-  && gcc -c CVR.c -o test.o \
-  && gcc -no-pie test.o kernel.o -o my_program -lm \
-  && ./my_program
-```
-
-</div>
-
-### ۲. اجرای بنچمارک کانوولوشن به زبان C (`highLevelTestConvolution.c`)
-
-<div dir="ltr">
-
-```bash
-gcc -c highLevelTestConvolution.c -o test.o \
-  && gcc test.o -o my_program -lm \
-  && ./my_program
-```
-
-</div>
-
-### ۳. استفاده از `kernel.asm` (فیلتر لبه افقی)
-
-هر دو فایل اسمبلی تابع `apply_filter_simd` را خروجی می‌دهند و می‌توان آن‌ها را جایگزین کرد:
-
-<div dir="ltr">
-
-```bash
-nasm -f elf64 kernel.asm -o kernel.o \
-  && gcc -D_POSIX_C_SOURCE=199309L -c CVR.c -o test.o \
-  && gcc -no-pie test.o kernel.o -o my_program -lm \
-  && ./my_program
-```
-
-</div>
-
-### ۴. اجرای بنچمارک لبه افقی به زبان C (`highLevelTest.c`)
-
-<div dir="ltr">
-
-```bash
-gcc -D_POSIX_C_SOURCE=199309L highLevelTest.c -o my_program -lm && ./my_program
-```
-
-</div>
-
-## نکات مهم
-
-- فایل‌های `highLevelTest.c` و `highLevelTestConvolution.c` تابع `apply_filter_simd` را اعلان می‌کنند اما در حال حاضر `apply_filter_c` را در `main()` صدا می‌زنند.
-- فایل `highLevelTest.c` تصویر `output.jpeg` را می‌خواند و بازنویسی می‌کند و `highLevelTestConvolution.c` به فایل `download - Copy.jpeg` نیاز دارد.
-- در فایل‌های بنچمارک C خط `#define _POSIX_C_SOURCE 199309L` کامنت شده است؛ در صورت خطا روی `clock_gettime` پرچم `-D_POSIX_C_SOURCE=199309L` را به `gcc` بدهید.
-- در کامنت `kernelConvolution.asm` عبارت «High-Gain Laplacian» آمده، اما ضرایب واقعی در `.data` برابر `[1, 2, 1; 2, 4, 2; 1, 2, 1]` (هسته هموارساز وزن‌دار) است.
-- در نسخه قبلی README به `test.c` اشاره شده بود که در ریشه مخزن موجود نیست.
-
-## مجوز (License)
-
-فایل مجوزی در این مخزن قرار داده نشده است و کلیه حقوق آن متعلق به نویسنده مخزن می‌باشد.
-
-</div>
 
 ---
 
